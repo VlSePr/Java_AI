@@ -44,6 +44,9 @@ buildNumber.properties
 .project
 .classpath
 
+# Dataset files
+Data/
+
 # OS generated files
 .DS_Store
 .DS_Store?
@@ -52,3 +55,4 @@ buildNumber.properties
 .Trashes
 ehthumbs.db
 Thumbs.db
+
