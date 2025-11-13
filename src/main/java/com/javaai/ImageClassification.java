@@ -54,69 +54,163 @@ public class ImageClassification {
      * @return Configured Model ready for initialization and training
      */
     public static Model buildCNN(int inputChannels, int numClasses) {
+        // Create a new neural network model instance with a descriptive name
+        // This model will be saved/loaded with this identifier
         Model model = Model.newInstance("modern-cnn");
 
+        // SequentialBlock is a container that holds layers in sequential order
+        // Data flows from first layer to last, like a pipeline
         SequentialBlock block = new SequentialBlock();
 
-        // Block 1: 32 filters
+        // ═══════════════════════════════════════════════════════════════
+        // CONVOLUTIONAL BLOCK 1: Extract low-level features (edges, textures)
+        // Input: 64×64×3 (or whatever image size) → Output: 32×32×32
+        // ═══════════════════════════════════════════════════════════════
+
+        // First convolutional layer: learns 32 different 3×3 filters
+        // Padding=1 keeps spatial dimensions same (64×64 stays 64×64)
+        // Each filter scans the entire image looking for specific patterns
         block.add(Conv2d.builder()
-                .setKernelShape(new Shape(3, 3))
-                .optPadding(new Shape(1, 1))
-                .setFilters(32)
+                .setKernelShape(new Shape(3, 3)) // Filter size: 3×3 pixels
+                .optPadding(new Shape(1, 1)) // Add 1 pixel border to maintain size
+                .setFilters(32) // Create 32 different feature detectors
                 .build());
+
+        // ReLU activation: introduces non-linearity (keeps positive values, zeros
+        // negatives)
+        // Without this, the network would just be linear algebra and couldn't learn
+        // complex patterns
         block.add(Activation::relu);
+
+        // Second convolutional layer in the same block: refines the 32 features
+        // Takes the 32 feature maps from previous layer and creates 32 new refined maps
         block.add(Conv2d.builder()
-                .setKernelShape(new Shape(3, 3))
-                .optPadding(new Shape(1, 1))
-                .setFilters(32)
+                .setKernelShape(new Shape(3, 3)) // Another 3×3 filter
+                .optPadding(new Shape(1, 1)) // Keep dimensions stable
+                .setFilters(32) // Output 32 feature maps
                 .build());
+
+        // Another ReLU to add non-linearity after the second convolution
         block.add(Activation::relu);
+
+        // Max Pooling: reduces spatial dimensions by taking maximum value in each 2×2
+        // region
+        // 64×64 → 32×32 (downsamples by factor of 2)
+        // Stride=2 means we move 2 pixels at a time (no overlap)
+        // Benefits: reduces computation, provides translation invariance, prevents
+        // overfitting
         block.add(Pool.maxPool2dBlock(new Shape(2, 2), new Shape(2, 2)));
+
+        // Dropout: randomly "turns off" 25% of neurons during training
+        // This prevents the network from relying too much on any specific features
+        // Helps generalization - like training with missing data makes it more robust
         block.add(Dropout.builder().optRate(0.25f).build());
 
-        // Block 2: 64 filters
+        // ═══════════════════════════════════════════════════════════════
+        // CONVOLUTIONAL BLOCK 2: Extract mid-level features (shapes, parts)
+        // Input: 32×32×32 → Output: 16×16×64
+        // ═══════════════════════════════════════════════════════════════
+
+        // First conv in block 2: increases depth from 32 to 64 feature maps
+        // More filters = more complex features can be detected (eyes, ears, fur
+        // patterns)
+        block.add(Conv2d.builder()
+                .setKernelShape(new Shape(3, 3)) // Still using 3×3 filters
+                .optPadding(new Shape(1, 1)) // Maintain spatial dimensions
+                .setFilters(64) // Double the feature maps (32→64)
+                .build());
+
+        // ReLU activation for non-linearity
+        block.add(Activation::relu);
+
+        // Second conv in block 2: refines the 64 feature maps
         block.add(Conv2d.builder()
                 .setKernelShape(new Shape(3, 3))
                 .optPadding(new Shape(1, 1))
-                .setFilters(64)
+                .setFilters(64) // Keep 64 feature maps
                 .build());
+
+        // ReLU activation
         block.add(Activation::relu);
-        block.add(Conv2d.builder()
-                .setKernelShape(new Shape(3, 3))
-                .optPadding(new Shape(1, 1))
-                .setFilters(64)
-                .build());
-        block.add(Activation::relu);
+
+        // Max Pooling: further reduce spatial dimensions
+        // 32×32 → 16×16 (another 2× reduction)
         block.add(Pool.maxPool2dBlock(new Shape(2, 2), new Shape(2, 2)));
+
+        // Dropout: 25% of connections randomly disabled during training
         block.add(Dropout.builder().optRate(0.25f).build());
 
-        // Block 3: 128 filters
+        // ═══════════════════════════════════════════════════════════════
+        // CONVOLUTIONAL BLOCK 3: Extract high-level features (objects, concepts)
+        // Input: 16×16×64 → Output: 8×8×128
+        // ═══════════════════════════════════════════════════════════════
+
+        // Single conv layer with 128 filters: detects very complex patterns
+        // At this stage, filters might detect things like "cat face" or "dog nose"
         block.add(Conv2d.builder()
                 .setKernelShape(new Shape(3, 3))
                 .optPadding(new Shape(1, 1))
-                .setFilters(128)
+                .setFilters(128) // Double again (64→128)
                 .build());
+
+        // ReLU activation
         block.add(Activation::relu);
+
+        // Final max pooling: 16×16 → 8×8
+        // After this, we have 128 feature maps of size 8×8
         block.add(Pool.maxPool2dBlock(new Shape(2, 2), new Shape(2, 2)));
 
-        // Flatten and Dense layers
+        // Note: No dropout here - last conv block typically kept without dropout
+
+        // ═══════════════════════════════════════════════════════════════
+        // FULLY CONNECTED LAYERS: Make final classification decision
+        // Input: 8×8×128 = 8,192 features → Output: numClasses (2 for cat/dog)
+        // ═══════════════════════════════════════════════════════════════
+
+        // Flatten: converts 3D feature maps (8×8×128) into 1D vector (8,192)
+        // This is necessary because fully connected layers expect 1D input
+        // Think of it as unrolling a cube into a long line
         block.add(Blocks.batchFlattenBlock());
+
+        // First fully connected layer: 8,192 → 512
+        // Learns high-level combinations of features
+        // This is where the network combines all learned features to make sense of the
+        // image
         block.add(Linear.builder().setUnits(512).build());
+
+        // ReLU activation
         block.add(Activation::relu);
+
+        // Dropout: 50% of neurons disabled during training
+        // Higher dropout rate here because FC layers have many parameters and overfit
+        // easily
         block.add(Dropout.builder().optRate(0.5f).build());
 
+        // Second fully connected layer: 512 → 256
+        // Further refines the learned representations
         block.add(Linear.builder().setUnits(256).build());
+
+        // ReLU activation
         block.add(Activation::relu);
+
+        // Dropout: 50% again for the same reason
         block.add(Dropout.builder().optRate(0.5f).build());
 
-        // Output layer
+        // Output layer: 256 → numClasses (2 for cat/dog)
+        // No activation here - raw scores (logits) are output
+        // Softmax will be applied during loss calculation
+        // Each output represents the "confidence" for each class
         block.add(Linear.builder().setUnits(numClasses).build());
 
+        // Attach the sequential block to the model
+        // The model now knows its complete architecture
         model.setBlock(block);
 
+        // Log model information for debugging and verification
         logger.info("Built CNN with dropout regularization for {} channels and {} classes",
                 inputChannels, numClasses);
         logger.info("Model parameters amount - {}", model.getBlock().getParameters().size());
+
         return model;
     }
 

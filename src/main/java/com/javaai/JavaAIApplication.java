@@ -45,18 +45,8 @@ public class JavaAIApplication {
         System.out.println("Java Version: " + System.getProperty("java.version"));
 
         // Check command line arguments
-        if (args.length == 0) {
-            logger.error("No command provided. Usage: java -jar app.jar [train|predict|...]");
-            System.out.println("Usage: java -jar app.jar [command]");
-            System.out.println("Commands:");
-            System.out.println("  train              - Train the model on Dogs vs Cats dataset (64x64)");
-            System.out.println("  trainDynamic <size> - Train with dynamic CNN for any image size");
-            System.out.println("                       Example: trainDynamic 128");
-            System.out.println("                       Supported sizes: 32-512 (powers of 2 recommended)");
-            System.out.println("  predict <image>    - Classify a single image (cat or dog)");
-            System.out.println("                       Supports local paths and URLs");
-            System.out.println("                       Example: predict Data/test/cat.jpg");
-            System.out.println("                       Example: predict https://example.com/dog.jpg");
+        if (args.length == 0 || args[0].equalsIgnoreCase("--help") || args[0].equalsIgnoreCase("-h")) {
+            showHelp();
             return;
         }
 
@@ -94,13 +84,92 @@ public class JavaAIApplication {
                     break;
                 default:
                     logger.warn("Unknown command: {}", command);
-                    System.out.println("Unknown command: " + command);
-                    System.out.println("Available commands: train, trainDynamic, predict");
+                    System.out.println("❌ Unknown command: " + command);
+                    System.out.println();
+                    showHelp();
                     break;
             }
         } catch (Exception e) {
             logger.error("Error executing command: {}", command, e);
         }
+    }
+
+    /**
+     * Displays help information about available commands.
+     */
+    private static void showHelp() {
+        System.out.println();
+        System.out.println("═══════════════════════════════════════════════════════════════════════");
+        System.out.println("  Java AI Project - Dogs vs Cats Image Classifier");
+        System.out.println("  Using Deep Java Library (DJL) with PyTorch Backend");
+        System.out.println("═══════════════════════════════════════════════════════════════════════");
+        System.out.println();
+        System.out.println("USAGE:");
+        System.out.println("  mvn exec:java -Dexec.args=\"<command> [arguments]\"");
+        System.out.println("  OR use the PowerShell helper:");
+        System.out.println("  .\\run.ps1 -Command <command> [-ImagePath <path>]");
+        System.out.println();
+        System.out.println("COMMANDS:");
+        System.out.println();
+        System.out.println("  --help, -h");
+        System.out.println("      Display this help message");
+        System.out.println();
+        System.out.println("  train");
+        System.out.println("      Train the static CNN model on Dogs vs Cats dataset (64x64 images)");
+        System.out.println("      Model saved as: models/dogs-vs-cats-cnn-XXXX.params");
+        System.out.println();
+        System.out.println("      PowerShell: .\\run.ps1 -Command train");
+        System.out.println("      Maven:      mvn exec:java -Dexec.args=\"train\"");
+        System.out.println();
+        System.out.println("  trainDynamic <size>");
+        System.out.println("      Train a dynamic CNN model with custom image size (32-512)");
+        System.out.println("      The architecture automatically adapts to the image size");
+        System.out.println("      Model saved as: models/dogs-vs-cats-cnn-<size>x<size>-XXXX.params");
+        System.out.println();
+        System.out.println("      Arguments:");
+        System.out.println("        <size>  - Image dimension (width and height)");
+        System.out.println("                  Supported: 32-512");
+        System.out.println("                  Recommended: 32, 64, 128, 224, 256, 512 (powers of 2)");
+        System.out.println();
+        System.out.println("      PowerShell: .\\run.ps1 -Command trainDynamic -ImagePath \"128\"");
+        System.out.println("      Maven:      mvn exec:java -Dexec.args=\"trainDynamic 128\"");
+        System.out.println();
+        System.out.println("  predict <image>");
+        System.out.println("      Classify a single image as cat or dog");
+        System.out.println("      Automatically loads the most recent trained model");
+        System.out.println("      Supports both local file paths and URLs");
+        System.out.println();
+        System.out.println("      Arguments:");
+        System.out.println("        <image> - Path to image file or URL");
+        System.out.println();
+        System.out.println("      PowerShell: .\\run.ps1 -Command predict -ImagePath \"path/to/image.jpg\"");
+        System.out.println("      PowerShell: .\\run.ps1 -Command predict -ImagePath \"https://example.com/cat.jpg\"");
+        System.out.println("      Maven:      mvn exec:java -Dexec.args=\"predict path/to/image.jpg\"");
+        System.out.println();
+        System.out.println("EXAMPLES:");
+        System.out.println();
+        System.out.println("  # Train with 64x64 images (static model)");
+        System.out.println("  .\\run.ps1 -Command train");
+        System.out.println();
+        System.out.println("  # Train with 128x128 images (dynamic model)");
+        System.out.println("  .\\run.ps1 -Command trainDynamic -ImagePath \"128\"");
+        System.out.println();
+        System.out.println("  # Train with ImageNet-style 224x224 images");
+        System.out.println("  .\\run.ps1 -Command trainDynamic -ImagePath \"224\"");
+        System.out.println();
+        System.out.println("  # Predict from local file");
+        System.out.println("  .\\run.ps1 -Command predict -ImagePath \"Data/dogs-vs-cats/train/cat.0.jpg\"");
+        System.out.println();
+        System.out.println("  # Predict from URL");
+        System.out.println("  .\\run.ps1 -Command predict -ImagePath \"https://example.com/dog.jpg\"");
+        System.out.println();
+        System.out.println("NOTES:");
+        System.out.println("  • Before training, ensure the dataset is set up (see DATASET.md)");
+        System.out.println("  • Models are saved in the 'models/' directory with metadata JSON files");
+        System.out.println("  • Prediction automatically detects the model architecture from metadata");
+        System.out.println("  • GPU is used automatically if available, otherwise falls back to CPU");
+        System.out.println();
+        System.out.println("═══════════════════════════════════════════════════════════════════════");
     }
 
     /**
