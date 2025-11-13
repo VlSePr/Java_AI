@@ -1,0 +1,43 @@
+{
+  "modelName": "dogs-vs-cats-cnn",
+  "trainingDate": "2025-10-29T17:52:26.0843453",
+  "djlVersion": "0.28.0",
+  "pytorchVersion": "2.0.1",
+  "dataset": {
+    "totalTrainingSamples": 20000,
+    "numberOfClasses": 2,
+    "imageSize": "64x64",
+    "imageChannels": 3,
+    "inputShape": "[batch_size, 3, 64, 64]",
+    "classes": [
+      "cat",
+      "dog"
+    ]
+  },
+  "architecture": {
+    "type": "CNN",
+    "description": "Modern CNN with Dropout regularization",
+    "parameterCount": 16,
+    "architecture": [
+      "Block 1: 2x Conv2d(32 filters, 3x3) -\u003e ReLU -\u003e MaxPool -\u003e Dropout(0.25)",
+      "Block 2: 2x Conv2d(64 filters, 3x3) -\u003e ReLU -\u003e MaxPool -\u003e Dropout(0.25)",
+      "Block 3: Conv2d(128 filters, 3x3) -\u003e ReLU -\u003e MaxPool",
+      "Flatten -\u003e FC(512) -\u003e Dropout(0.5) -\u003e FC(256) -\u003e Dropout(0.5) -\u003e FC(2)"
+    ]
+  },
+  "training": {
+    "epochs": 20,
+    "batchSize": 32,
+    "optimizer": "Adam",
+    "learningRate": 0.001,
+    "lossFunction": "Softmax Cross Entropy",
+    "trainTestSplit": "80/20"
+  },
+  "results": {
+    "finalTrainAccuracy": "93.65%",
+    "finalTrainLoss": "0.1654",
+    "finalValidationAccuracy": "96.00%",
+    "finalValidationLoss": "0.1266"
+  },
+  "device": "cpu()"
+}

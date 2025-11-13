@@ -1,0 +1,57 @@
+{
+  "modelName": "dogs-vs-cats-cnn-128x128",
+  "modelType": "Dynamic CNN",
+  "trainingDate": "2025-10-31T00:55:15.840637",
+  "djlVersion": "0.28.0",
+  "pytorchVersion": "2.0.1",
+  "dataset": {
+    "totalTrainingSamples": 20000,
+    "numberOfClasses": 2,
+    "imageSize": "128x128",
+    "imageChannels": 3,
+    "inputShape": "[batch_size, 3, 128, 128]",
+    "classes": [
+      "cat",
+      "dog"
+    ]
+  },
+  "architecture": {
+    "type": "Dynamic CNN with Global Average Pooling",
+    "description": "Automatically scaled CNN architecture based on input image size",
+    "imageSize": 128,
+    "numConvBlocks": 4,
+    "filters": [
+      32,
+      64,
+      128,
+      256
+    ],
+    "poolingStrategy": "Global Average Pooling",
+    "totalParameters": 18,
+    "convLayers": 8,
+    "fcLayers": 1,
+    "layerByLayer": [
+      "Block 1: 2×Conv2d(32 filters, 3×3) → ReLU → MaxPool(2×2) → Dropout(0.25) → 64×64",
+      "Block 2: 2×Conv2d(64 filters, 3×3) → ReLU → MaxPool(2×2) → Dropout(0.25) → 32×32",
+      "Block 3: 2×Conv2d(128 filters, 3×3) → ReLU → MaxPool(2×2) → Dropout(0.25) → 16×16",
+      "Block 4: 2×Conv2d(256 filters, 3×3) → ReLU → MaxPool(2×2) → 8×8",
+      "Global Average Pooling → 256",
+      "Flatten → FC(2)"
+    ]
+  },
+  "training": {
+    "epochs": 20,
+    "batchSize": 32,
+    "optimizer": "Adam",
+    "learningRate": 0.001,
+    "lossFunction": "Softmax Cross Entropy",
+    "trainTestSplit": "80/20"
+  },
+  "results": {
+    "finalTrainAccuracy": "94.00%",
+    "finalTrainLoss": "0.1467",
+    "finalValidationAccuracy": "95.72%",
+    "finalValidationLoss": "0.1100"
+  },
+  "device": "cpu()"
+}
